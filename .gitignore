@@ -1,0 +1,58 @@
+# ===== Python =====
+
+# Виртуальные окружения
+venv/
+.venv/
+env/
+
+# Кэш Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Кэш тестирования
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# ===== Переменные окружения =====
+
+.env
+.env.*
+!.env.example
+
+# ===== Node.js / React Native =====
+
+node_modules/
+.npm/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Нативные сборки
+android/
+ios/
+
+# ===== IDE =====
+
+.idea/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# ===== OS =====
+
+.DS_Store
+Thumbs.db
+
+# ===== Временные файлы =====
+
+*.log
+*.tmp
