@@ -1,4 +1,28 @@
 import React from 'react';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { palette } from '../theme';
-export function Screen({children}:{children:React.ReactNode}){return <SafeAreaView style={{flex:1,backgroundColor:palette.bg}} edges={['top']}>{children}</SafeAreaView>}
+import {
+  SafeAreaView,
+  StyleSheet,
+  ViewStyle
+} from 'react-native';
+
+import { palette as c } from '../theme';
+
+type ScreenProps = {
+  children: React.ReactNode;
+  style?: ViewStyle;
+};
+
+export function Screen({ children, style }: ScreenProps) {
+  return (
+    <SafeAreaView style={[styles.container, style]}>
+      {children}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: c.bg,
+  },
+});

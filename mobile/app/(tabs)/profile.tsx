@@ -1,6 +1,32 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Screen } from '../../src/components/Screen';
-import { useCatalog } from '../../src/context/CatalogContext';
-import { palette as c } from '../../src/theme';
-export default function Profile(){const {reviews,products}=useCatalog();const average=reviews.length?(reviews.reduce((s,r)=>s+r.score,0)/reviews.length).toFixed(1):'—';return <Screen><ScrollView contentContainerStyle={styles.wrap}><Text style={styles.title}>Профиль</Text><View style={styles.card}><Text style={{fontSize:48}}>🙂</Text><Text style={styles.name}>Гость</Text><Text style={styles.muted}>Локальный профиль · без авторизации</Text></View><View style={styles.stats}><View><Text style={styles.number}>{reviews.length}</Text><Text style={styles.muted}>Оценок</Text></View><View><Text style={styles.number}>{average}</Text><Text style={styles.muted}>Средний балл</Text></View><View><Text style={styles.number}>{products.length}</Text><Text style={styles.muted}>В каталоге</Text></View></View><Text style={styles.heading}>Мои оценки</Text>{reviews.length?reviews.map(r=>{const p=products.find(x=>x.id===r.productId);return <View key={r.productId} style={styles.review}><Text style={{fontWeight:'700',color:c.text}}>{p?.emoji} {p?.name||'Продукт'}</Text><Text style={{color:c.primary,fontWeight:'700'}}>★ {r.score}/10</Text>{r.text?<Text style={{color:c.muted,marginTop:8}}>{r.text}</Text>:null}</View>}):<Text style={styles.muted}>Пока нет оценок. Открой любой продукт в каталоге.</Text>}</ScrollView></Screen>}
-const styles=StyleSheet.create({wrap:{padding:20,paddingBottom:40},title:{fontSize:28,fontWeight:'800',color:c.text,marginBottom:25},card:{backgroundColor:c.card,borderRadius:20,padding:24,alignItems:'center'},name:{fontSize:23,fontWeight:'800',color:c.text,marginTop:10},muted:{fontSize:13,color:c.muted,marginTop:6},stats:{backgroundColor:c.primarySoft,borderRadius:18,marginVertical:22,padding:20,flexDirection:'row',justifyContent:'space-between'},number:{fontSize:22,fontWeight:'800',color:c.primary},heading:{fontSize:20,fontWeight:'800',color:c.text,marginBottom:12},review:{backgroundColor:c.card,padding:16,borderRadius:15,marginBottom:10}});
+import { View, Text, Pressable } from "react-native";
+import { router } from "expo-router";
+
+import { useAuth } from "../../src/hooks/useAuth";
+
+export default function ProfileScreen() {
+  const { user, logout } = useAuth();
+  return (
+    <View style={{ flex: 1, padding: 20 }}>
+
+      <Text style={{ fontSize: 24, fontWeight: "bold" }}>
+        Мой профиль
+      </Text>
+
+      <Text>Логин: {user?.username}</Text>
+      <Text>Email: {user?.email}</Text>
+
+      <Pressable
+        onPress={async () => {
+          await logout();
+          router.replace("/login");
+        }}
+        style={{ marginTop: 30 }}
+      >
+        <Text style={{ color: "red" }}>
+          Выйти из аккаунта
+        </Text>
+      </Pressable>
+
+    </View>
+  );
+}
