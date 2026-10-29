@@ -1,4 +1,3 @@
-# ===== Python =====
 
 # Виртуальные окружения
 venv/
@@ -56,3 +55,8 @@ Thumbs.db
 
 *.log
 *.tmp
+
+# Uploaded product photos (keep separately from source control)
+backend/uploads/
+docker-data/
+backend/.pip-cache/

@@ -18,6 +18,14 @@ from app.core.dependencies import get_current_user
 router = APIRouter(tags=["Ratings"])
 
 
+@router.get('/ratings/me', response_model=list[RatingRead])
+def get_my_ratings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return db.scalars(select(Rating).where(Rating.user_id == current_user.id).order_by(Rating.updated_at.desc(), Rating.id.desc())).all()
+
+
 @router.get(
     "/products/{product_id}/ratings",
     response_model=list[RatingRead]

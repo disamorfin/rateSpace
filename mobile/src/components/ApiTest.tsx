@@ -1,55 +1,19 @@
-import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Text,
-  View,
-} from "react-native";
-
-import { getProducts, Product } from "../services/api";
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { getProducts, Product } from '../services/api';
+import { palette as c, ui } from '../theme';
 
 export default function ApiTest() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
+  const [error, setError] = useState(false);
   useEffect(() => {
-    getProducts()
-      .then(setProducts)
-      .catch((err) => setError(String(err)))
-      .finally(() => setLoading(false));
+    let active = true;
+    getProducts().then(data => { if (active) setProducts(data); }).catch(() => { if (active) setError(true); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, []);
-
-  if (loading) {
-    return <ActivityIndicator size="large" />;
-  }
-
-  if (error) {
-    return <Text>Ошибка: {error}</Text>;
-  }
-
-  return (
-    <View style={{ flex: 1, padding: 24 }}>
-      <Text style={{ fontSize: 24, fontWeight: "bold" }}>
-        Продукты из PostgreSQL
-      </Text>
-
-      <FlatList
-        data={products}
-        keyExtractor={(item) => String(item.id)}
-        ListEmptyComponent={
-          <Text>Каталог пока пустой</Text>
-        }
-        renderItem={({ item }) => (
-          <View style={{ paddingVertical: 12 }}>
-            <Text style={{ fontSize: 18 }}>
-              {item.name}
-            </Text>
-
-            <Text>{item.description}</Text>
-          </View>
-        )}
-      />
-    </View>
-  );
+  return <View style={{ marginTop: 24 }}>
+    <View style={[ui.row, { marginBottom: 16 }]}><Text style={ui.heading}>Общий каталог</Text><Text style={{ color: c.muted, fontSize: 11 }}>С СЕРВЕРА</Text></View>
+    {loading ? <ActivityIndicator color={c.primary} /> : error ? <Text style={ui.body}>Каталог сейчас недоступен. Попробуй обновить страницу позже.</Text> : products.length ? products.map(product => <View key={product.id} style={[ui.panel, { marginBottom: 10, padding: 18 }]}><Text style={{ fontSize: 16, fontWeight: '700', color: c.text }}>{product.name}</Text>{!!product.description && <Text style={[ui.body, { marginTop: 6 }]}>{product.description}</Text>}</View>) : <View style={ui.panel}><Text style={ui.body}>В общем каталоге пока нет продуктов.</Text></View>}
+  </View>;
 }

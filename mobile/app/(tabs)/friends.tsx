@@ -1,5 +1,14 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { Screen } from '../../src/components/Screen';
-import { palette as c } from '../../src/theme';
-export default function Friends(){return <Screen><View style={styles.wrap}><Text style={styles.title}>Друзья</Text><View style={styles.card}><Text style={{fontSize:40,marginBottom:12}}>👥</Text><Text style={styles.heading}>Оценки друзей</Text><Text style={styles.text}>Здесь появятся друзья, их отзывы и совпадения оценок. Подключим после авторизации и базы данных.</Text></View></View></Screen>}
-const styles=StyleSheet.create({wrap:{padding:20},title:{fontSize:28,fontWeight:'800',color:c.text,marginBottom:30},card:{backgroundColor:c.card,borderRadius:20,padding:24,alignItems:'center'},heading:{fontSize:19,fontWeight:'700',color:c.text},text:{textAlign:'center',color:c.muted,lineHeight:23,marginTop:10}});
+import { Button, EmptyState } from '../../src/components/UI';
+import { ui } from '../../src/theme';
+
+export default function Friends() {
+  return <Screen><ScrollView contentContainerStyle={ui.page}><View style={ui.narrow}>
+    <Text style={ui.eyebrow}>ВПЕЧАТЛЕНИЯ БЛИЗКИХ</Text><Text style={ui.title}>В хорошей компании</Text>
+    <Text style={ui.subtitle}>Открывать новое интереснее, когда есть с кем сравнить впечатления.</Text>
+    <EmptyState icon="people-outline" title="Здесь будут твои друзья" description="Лента друзей ещё в разработке. Позже здесь появятся их оценки, отзывы и новые открытия." />
+    <View style={[ui.panel, { marginTop: 20, gap: 12 }]}><Text style={ui.heading}>Начни со своего вкуса</Text><Text style={ui.body}>Пока можно собрать личную коллекцию оценок и запомнить продукты, к которым хочется вернуться.</Text><Button title="Перейти в каталог" secondary onPress={() => router.push('/search')} /></View>
+  </View></ScrollView></Screen>;
+}

@@ -1,11 +1,16 @@
 from datetime import datetime
 
 from pydantic import (
-    BaseModel, ConfigDict, Field
+    BaseModel, ConfigDict, Field, field_validator
 )
 
 
 class ProductCreate(BaseModel):
+    @field_validator("name", mode="before")
+    @classmethod
+    def trim_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
     name: str = Field(min_length=1, max_length=200)
     description: str | None = None
     category_id: int
@@ -22,6 +27,11 @@ class ProductCreate(BaseModel):
 
 
 class ProductUpdate(BaseModel):
+    @field_validator("name", mode="before")
+    @classmethod
+    def trim_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
     name: str | None = Field(
         default=None, min_length=1, max_length=200
     )

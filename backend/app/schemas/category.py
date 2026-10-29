@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class CategoryCreate(BaseModel):
@@ -8,6 +8,11 @@ class CategoryCreate(BaseModel):
         max_length=100,
         pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
     )
+
+    @field_validator('name', mode='before')
+    @classmethod
+    def trim_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 
 class CategoryRead(CategoryCreate):

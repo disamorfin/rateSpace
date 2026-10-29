@@ -4,9 +4,7 @@ import type {
   RegisterData,
 } from "../types/auth";
 
-const API_URL =
-  process.env.EXPO_PUBLIC_API_URL ??
-  "http://127.0.0.1:8000";
+import { API_URL } from "./config";
 
 async function getError(response: Response): Promise<string> {
   try {

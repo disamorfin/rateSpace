@@ -1,0 +1,85 @@
+name: ratespace
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ratespace
+      POSTGRES_USER: ratespace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ratespace-local-development}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U ratespace -d ratespace']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: [redis-server, --maxmemory, 128mb, --maxmemory-policy, allkeys-lru, --save, '', --appendonly, 'no']
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://ratespace:${POSTGRES_PASSWORD:-ratespace-local-development}@db:5432/ratespace
+      REDIS_URL: redis://redis:6379/0
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-}
+      UPLOAD_DIR: /app/uploads
+      ROOT_PATH: /api
+      BOOTSTRAP_FILE: /bootstrap/initial-data.json
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./docker-data:/bootstrap:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./mobile
+      target: web
+    ports:
+      - '127.0.0.1:${WEB_PORT:-8080}:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  expo:
+    profiles: [mobile]
+    build:
+      context: ./mobile
+      target: development
+    environment:
+      API_PROXY_TARGET: http://backend:8000
+    ports:
+      - '127.0.0.1:8084:8084'
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./mobile/app:/app/app
+      - ./mobile/src:/app/src
+      - expo_state:/root/.expo
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  expo_state:

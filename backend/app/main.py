@@ -4,6 +4,8 @@ from fastapi import FastAPI, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from app.config import settings
 from app.database import Base, engine, get_db
 import app.models
 
@@ -28,6 +30,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
+    root_path=settings.ROOT_PATH,
     title="RateSpace API",
     description="API приложения для оценки продуктов",
     version="0.3.0",
@@ -50,6 +53,9 @@ app.include_router(categories.router)
 app.include_router(brands.router)
 app.include_router(products.router)
 app.include_router(ratings.router)
+
+settings.UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+app.mount("/media", StaticFiles(directory=settings.UPLOAD_DIR), name="media")
 
 
 @app.get("/", tags=["System"])

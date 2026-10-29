@@ -1,128 +1,30 @@
-import React from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View
-} from 'react-native';
-
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Product, Review } from '../types';
 import { palette as c } from '../theme';
+import { ProductArtwork } from './ProductArtwork';
 
-type ProductCardProps = {
-  product: Product;
-  review?: Review;
-  onPress?: () => void;
-};
-
-export function ProductCard({
-  product,
-  review,
-  onPress
-}: ProductCardProps) {
-
-  function handlePress() {
-    if (onPress) {
-      onPress();
-      return;
-    }
-
-    router.push({
-      pathname: '/product/[id]',
-      params: { id: product.id }
-    });
-  }
-
-  return (
-    <Pressable
-      style={styles.card}
-      onPress={handlePress}
-    >
-      <View style={styles.image}>
-        <Text style={styles.emoji}>
-          {product.emoji}
-        </Text>
-      </View>
-
-      <View style={styles.content}>
-        <Text style={styles.name} numberOfLines={1}>
-          {product.name}
-        </Text>
-
-        <Text style={styles.brand}>
-          {product.brand}
-        </Text>
-
-        <Text style={styles.category}>
-          {product.category}
-        </Text>
-      </View>
-
-      <View style={styles.rating}>
-        <Text style={styles.ratingText}>
-          {review ? `⭐ ${review.score}/10` : '☆'}
-        </Text>
-      </View>
-    </Pressable>
-  );
+export function ProductCard({ product, review, onPress }: { product: Product; review?: Review; onPress?: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={product.name} onPress={onPress ?? (() => router.push({ pathname: '/product/[id]', params: { id: product.id } }))}
+    style={({ pressed }) => [styles.card, pressed && { backgroundColor: '#F1F5EE' }]}>
+    <ProductArtwork category={product.category} imageUrl={product.imageUrl} />
+    <View style={{ flex: 1, gap: 6 }}>
+      <Text style={styles.category}>{product.category}</Text>
+      <Text style={styles.name} numberOfLines={2}>{product.name}</Text>
+      <Text style={styles.brand} numberOfLines={1}>{product.brand}</Text>
+    </View>
+    <View style={{ alignItems: 'flex-end', gap: 12 }}>
+      {review ? <View style={styles.score}><Text style={styles.scoreText}>{review.score}<Text style={{ fontSize: 10, fontWeight: '400' }}> / 10</Text></Text></View> : <Ionicons name="add-outline" size={22} color={c.muted} />}
+      <Ionicons name="arrow-forward" size={15} color={c.muted} />
+    </View>
+  </Pressable>;
 }
-
 const styles = StyleSheet.create({
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: c.card,
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: c.border,
-  },
-
-  image: {
-    width: 62,
-    height: 62,
-    borderRadius: 14,
-    backgroundColor: c.primarySoft,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-
-  emoji: {
-    fontSize: 29,
-  },
-
-  content: {
-    flex: 1,
-    paddingHorizontal: 14,
-  },
-
-  name: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: c.text,
-  },
-
-  brand: {
-    color: c.muted,
-    marginTop: 4,
-    fontSize: 13,
-  },
-
-  category: {
-    color: c.muted,
-    marginTop: 4,
-    fontSize: 12,
-  },
-
-  rating: {
-    alignItems: 'flex-end',
-  },
-
-  ratingText: {
-    color: c.text,
-    fontWeight: '700',
-    fontSize: 13,
-  },
+  card: { flexDirection: 'row', alignItems: 'center', gap: 15, padding: 16, backgroundColor: c.card, borderWidth: 1, borderColor: c.border, borderRadius: 20, marginBottom: 12 },
+  category: { fontSize: 10, textTransform: 'uppercase', letterSpacing: 1.1, color: c.primary, fontWeight: '600' },
+  name: { fontSize: 16, lineHeight: 21, fontWeight: '700', color: c.text },
+  brand: { color: c.muted, fontSize: 12 },
+  score: { backgroundColor: c.primarySoft, paddingHorizontal: 9, paddingVertical: 6, borderRadius: 8 },
+  scoreText: { color: c.primary, fontSize: 17, fontWeight: '800' },
 });

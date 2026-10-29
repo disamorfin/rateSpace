@@ -1,3 +1,12 @@
-export type Category = 'Табаки' | 'Энергетики' | 'Сладости' | 'Другое';
-export type Product = { id: string; name: string; brand: string; category: Category; description?: string; emoji: string; }; 
-export type Review = { productId: string; score: number; text: string; updatedAt: string; };
+export type Category = string;
+export type Product = {
+  id: string;
+  name: string;
+  brand: string;
+  category: Category;
+  categoryId: number;
+  brandId: number | null;
+  description?: string;
+  imageUrl?: string | null;
+};
+export type Review = { id: number; productId: string; score: number; text: string; updatedAt: string; };

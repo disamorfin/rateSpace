@@ -5,10 +5,21 @@
     "scheme": "ratespace",
     "version": "1.0.0",
     "orientation": "portrait",
+    "web": { "output": "single", "bundler": "metro" },
     "userInterfaceStyle": "light",
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-font",
+      "expo-status-bar",
+      [
+        "expo-image-picker",
+        {
+          "microphonePermission": false,
+          "photosPermission": "Выбор фотографии для карточки продукта",
+          "cameraPermission": false
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": true

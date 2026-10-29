@@ -7,6 +7,7 @@ from app.models.user import User
 from app.database import get_db
 from app.models.brand import Brand
 from app.schemas.brand import BrandCreate, BrandRead
+from app.catalog_cache import cached_catalog
 
 
 router = APIRouter(
@@ -17,9 +18,8 @@ router = APIRouter(
 
 @router.get("", response_model=list[BrandRead])
 def get_brands(db: Session = Depends(get_db)):
-    return db.scalars(
-        select(Brand).order_by(Brand.name)
-    ).all()
+    return cached_catalog('brands', lambda: [BrandRead.model_validate(row).model_dump(mode='json')
+        for row in db.scalars(select(Brand).order_by(Brand.name))])
 
 
 @router.post(

@@ -1,13 +1,52 @@
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
+import { Screen } from '../../src/components/Screen';
+import { Button, EmptyState } from '../../src/components/UI';
+import { ProductArtwork } from '../../src/components/ProductArtwork';
+import { AdminProductEditor } from '../../src/components/AdminProductEditor';
+import { CatalogStatus } from '../../src/components/CatalogStatus';
 import { useCatalog } from '../../src/context/CatalogContext';
-import { palette as c } from '../../src/theme';
-export default function ProductDetail(){const {id}=useLocalSearchParams<{id:string}>();const {products,getReview,saveReview}=useCatalog();const product=products.find(p=>p.id===id);const existing=getReview(id??'');const [score,setScore]=useState<number|null>(existing?.score??null);const [review,setReview]=useState(existing?.text??'');
- useEffect(()=>{setScore(existing?.score??null);setReview(existing?.text??'')},[id,existing?.score,existing?.text]);
- if(!product)return <SafeAreaView style={styles.wrap}><Text>Продукт не найден</Text><Pressable onPress={()=>router.back()}><Text style={{color:c.primary}}>Назад</Text></Pressable></SafeAreaView>;
- const submit=()=>{if(score===null){Alert.alert('Выбери оценку','Поставь балл от 1 до 10.');return;}saveReview(product.id,score,review);Alert.alert('Сохранено','Твоя оценка сохранена в памяти приложения.');};
- return <SafeAreaView style={{flex:1,backgroundColor:c.bg}} edges={['top']}><KeyboardAvoidingView style={{flex:1}} behavior={Platform.OS==='ios'?'padding':undefined}><ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled"><Pressable onPress={()=>router.back()}><Text style={{fontSize:17,color:c.primary,marginBottom:22}}>‹ Назад</Text></Pressable><View style={styles.hero}><Text style={{fontSize:64}}>{product.emoji}</Text></View><Text style={styles.title}>{product.name}</Text><Text style={styles.meta}>{product.brand} · {product.category}</Text><Text style={styles.desc}>{product.description||'Добавленный пользователем продукт'}</Text><Text style={styles.heading}>Моя оценка</Text><View style={styles.ratingGrid}>{Array.from({length:10},(_,i)=>i+1).map(n=><Pressable key={n} onPress={()=>setScore(n)} style={[styles.score,score===n&&styles.active]}><Text style={{color:score===n?'white':c.text,fontWeight:'700'}}>{n}</Text></Pressable>)}</View><Text style={{color:c.muted,marginBottom:18}}>{score===null?'Оценка не выбрана':`Выбрано: ${score}/10`}</Text><Text style={styles.heading}>Отзыв (необязательно)</Text><TextInput multiline textAlignVertical="top" style={styles.textarea} value={review} onChangeText={setReview} placeholder="Почему ты поставил такую оценку?" placeholderTextColor={c.muted}/><Pressable style={styles.button} onPress={submit}><Text style={{color:'white',fontWeight:'800',fontSize:16}}>Сохранить оценку</Text></Pressable></ScrollView></KeyboardAvoidingView></SafeAreaView>
+import { palette as c, ui } from '../../src/theme';
+
+export default function ProductDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { products, getReview, saveReview, isLoading, error: catalogError } = useCatalog();
+  const product = products.find(p => p.id === id);
+  const existing = getReview(id ?? '');
+  const [score, setScore] = useState<number | null>(existing?.score ?? null);
+  const [review, setReview] = useState(existing?.text ?? '');
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { setScore(existing?.score ?? null); setReview(existing?.text ?? ''); }, [id, existing?.score, existing?.text]);
+  useEffect(() => { setMessage(''); setError(''); }, [id]);
+  async function submit() {
+    if (score === null || !product) return setError('Выбери оценку от 1 до 10.');
+    setSaving(true); setError(''); setMessage('');
+    try { await saveReview(product.id, score, review); setMessage('Оценка сохранена.'); }
+    catch (err) { setError(err instanceof Error ? err.message : 'Не удалось сохранить оценку.'); }
+    finally { setSaving(false); }
+  }
+  function goBack() { if (router.canGoBack()) router.back(); else router.replace('/(tabs)'); }
+  if (!product && (isLoading || catalogError)) return <Screen><View style={ui.page}><CatalogStatus /></View></Screen>;
+  if (!product) return <Screen><View style={ui.page}><EmptyState icon="cube-outline" title="Продукт не найден" description="Возможно, карточка больше недоступна. Вернись в каталог и выбери другой продукт." /><View style={{ marginTop: 20 }}><Button title="В каталог" onPress={() => router.replace('/search')} /></View></View></Screen>;
+  return <Screen><KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={ui.page}><View style={ui.narrow}>
+    <Pressable accessibilityRole="button" onPress={goBack} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 24, alignSelf: 'flex-start', paddingVertical: 8 }}><Ionicons name="arrow-back" size={19} color={c.primary} /><Text style={ui.link}>Назад к открытиям</Text></Pressable>
+    <ProductArtwork category={product.category} imageUrl={product.imageUrl} large />
+    <View style={{ marginTop: 26 }}><Text style={ui.eyebrow}>{product.category.toUpperCase()}</Text><Text style={ui.title}>{product.name}</Text><Text style={[ui.body, { marginTop: 8 }]}>{product.brand}</Text><Text style={ui.subtitle}>{product.description || 'Продукт, добавленный в твою коллекцию.'}</Text></View>
+    <AdminProductEditor product={product} />
+    <View style={ui.panel}>
+      <View style={[ui.row, { marginBottom: 9 }]}><Text style={ui.heading}>Твоё впечатление</Text><Ionicons name="create-outline" size={22} color={c.primary} /></View>
+      <Text style={[ui.body, { marginBottom: 22 }]}>Одна оценка — от 1 до 10. Только твоё мнение.</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>{Array.from({ length: 10 }, (_, i) => i + 1).map(n => <Pressable key={n} accessibilityRole="button" accessibilityLabel={`Оценка ${n} из 10`} accessibilityState={{ selected: score === n }} onPress={() => { setScore(n); setError(''); setMessage(''); }} style={{ width: '17%', flexGrow: 1, height: 46, alignItems: 'center', justifyContent: 'center', backgroundColor: score === n ? c.primary : c.bg, borderRadius: 10, borderWidth: 1, borderColor: score === n ? c.primary : c.border }}><Text style={{ color: score === n ? 'white' : c.text, fontWeight: '700' }}>{n}</Text></Pressable>)}</View>
+      <Text style={[ui.body, { marginBottom: 24 }]}>{score === null ? 'Пока без оценки' : `Твоя оценка: ${score} / 10`}</Text>
+      <Text style={ui.label}>Отзыв <Text style={{ color: c.muted, fontWeight: '400' }}> / необязательно</Text></Text>
+      <TextInput accessibilityLabel="Отзыв" multiline textAlignVertical="top" style={[ui.input, { minHeight: 130, marginBottom: 22 }]} value={review} onChangeText={text => { setReview(text); setMessage(''); }} placeholder="Что понравилось? Что стоит знать другим?" placeholderTextColor={c.muted} />
+      {!!error && <Text accessibilityRole="alert" style={ui.error}>{error}</Text>}
+      <Button title={existing ? 'Обновить оценку' : 'Сохранить оценку'} onPress={submit} loading={saving} disabled={isLoading || !!catalogError} />
+      {!!message && <Text accessibilityLiveRegion="polite" style={{ color: c.primary, lineHeight: 20, marginTop: 14 }}>{message}</Text>}
+    </View>
+  </View></ScrollView></KeyboardAvoidingView></Screen>;
 }
-const styles=StyleSheet.create({wrap:{padding:20,paddingBottom:50},hero:{height:190,borderRadius:24,backgroundColor:c.primarySoft,alignItems:'center',justifyContent:'center',marginBottom:20},title:{fontSize:29,fontWeight:'800',color:c.text},meta:{color:c.muted,marginTop:5},desc:{color:c.text,marginTop:16,marginBottom:25,lineHeight:22},heading:{fontWeight:'800',fontSize:19,color:c.text,marginBottom:13},ratingGrid:{flexDirection:'row',flexWrap:'wrap',gap:6,marginBottom:12},score:{backgroundColor:c.card,borderColor:c.border,borderWidth:1,width:'18%',height:45,borderRadius:12,alignItems:'center',justifyContent:'center'},active:{backgroundColor:c.primary,borderColor:c.primary},textarea:{backgroundColor:c.card,borderColor:c.border,borderWidth:1,borderRadius:15,minHeight:140,padding:15,color:c.text,marginBottom:20},button:{backgroundColor:c.primary,alignItems:'center',padding:18,borderRadius:15}});

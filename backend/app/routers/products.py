@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File
+from app.config import settings
+from app.product_images import MAX_UPLOAD_BYTES, save_product_image
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from app.core.dependencies import (
@@ -10,6 +12,7 @@ from app.database import get_db
 from app.models.brand import Brand
 from app.models.category import Category
 from app.models.product import Product
+from app.catalog_cache import cached_catalog
 from app.schemas.product import (
     ProductCreate,
     ProductUpdate,
@@ -65,7 +68,8 @@ def get_products(
 
     query = query.order_by(Product.id).offset(offset).limit(limit)
 
-    return db.scalars(query).all()
+    key = repr(('products', category_id, brand_id, search, limit, offset))
+    return cached_catalog(key, lambda: [ProductRead.model_validate(row).model_dump(mode='json') for row in db.scalars(query)])
 
 
 @router.get("/{product_id}", response_model=ProductRead)
@@ -142,6 +146,32 @@ def update_product(
     db.commit()
     db.refresh(product)
 
+    return product
+
+
+@router.post("/{product_id}/image", response_model=ProductRead)
+def upload_product_image(
+    product_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+    current_admin: User = Depends(get_current_admin)
+):
+    product = db.get(Product, product_id)
+    if product is None:
+        raise HTTPException(404, "Продукт не найден")
+    try:
+        data = file.file.read(MAX_UPLOAD_BYTES + 1)
+    finally:
+        file.file.close()
+    image_url = save_product_image(data, settings.UPLOAD_DIR / "products")
+    product.image_url = image_url
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        (settings.UPLOAD_DIR / image_url.removeprefix("/media/")).unlink(missing_ok=True)
+        raise
+    db.refresh(product)
     return product
 
 
